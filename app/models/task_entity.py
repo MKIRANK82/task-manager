@@ -87,6 +87,19 @@ class TaskEntity(Base):
     server_default="0",
 )
 
+    is_important: Mapped[bool] = mapped_column(
+    Boolean,
+    nullable=False,
+    default=False,
+    server_default="0",
+    )
+
+    is_urgent: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="0",
+    )
     planned_start_date: Mapped[datetime | None] = mapped_column(
         DateTime,
         nullable=True,

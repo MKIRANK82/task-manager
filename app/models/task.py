@@ -47,6 +47,8 @@ class TaskBase(BaseModel):
     task_type: TaskType = TaskType.TASK
 
     auto_expand: bool = False
+    is_important: bool = False
+    is_urgent: bool = False
 
     category: str | None = Field(
         default=None,
@@ -155,7 +157,10 @@ class TaskUpdate(BaseModel):
     status: TaskStatus | None = None
     priority: TaskPriority | None = None
     task_type: TaskType | None = None
-    auto_expand: bool = False
+    auto_expand: bool | None = None
+    is_important: bool | None = None
+    is_urgent: bool | None = None
+    
 
     category: str | None = Field(
         default=None,

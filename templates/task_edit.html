@@ -481,6 +481,55 @@ Edit Task {{ task.task_number }} | Task Manager
                             </label>
 
                         </div>
+                        <div class="mt-4">
+                            <label class="form-label fw-semibold">
+                                Task Classification
+                            </label>
+
+                            <div class="d-flex gap-4">
+
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        id="is_important"
+                                        name="is_important"
+                                        value="true"
+                                        {% if task.is_important %}
+                                            checked
+                                        {% endif %}
+                                    >
+
+                                    <label
+                                        class="form-check-label"
+                                        for="is_important"
+                                    >
+                                        Important
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        id="is_urgent"
+                                        name="is_urgent"
+                                        value="true"
+                                        {% if task.is_urgent %}
+                                            checked
+                                        {% endif %}
+                                    >
+
+                                    <label
+                                        class="form-check-label"
+                                        for="is_urgent"
+                                    >
+                                        Urgent
+                                    </label>
+                                </div>
+
+                            </div>
+                        </div>
 
                     </div>
                 </div>
