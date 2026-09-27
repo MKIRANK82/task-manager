@@ -83,6 +83,12 @@ def get_tasks(
         str | None,
         Query(min_length=1, max_length=200),
     ] = None,
+    tag: Annotated[
+        str | None,
+        Query(min_length=1, max_length=100),
+    ] = None,
+    is_important: bool | None = None,
+    is_urgent: bool | None = None,
     planned_today: bool = False,
     due_today: bool = False,
     overdue: bool = False,
@@ -106,6 +112,9 @@ def get_tasks(
         assigned_to=assigned_to,
         category=category,
         search=search,
+        tag=tag,
+        is_important=is_important,
+        is_urgent=is_urgent,
         planned_today=planned_today,
         due_today=due_today,
         overdue=overdue,
@@ -163,6 +172,40 @@ def get_task_dashboard(
         correlation_id=request.state.correlation_id,
     )
 
+@router.get(
+    "/by-number/{task_number}",
+    response_model=ApiResponse[Task],
+)
+def get_task_by_number(
+    request: Request,
+    task_number: str,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+) -> ApiResponse[Task]:
+
+    task_entity = service.get_by_task_number(
+        task_number
+    )
+
+    if task_entity is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    return ApiResponse[Task](
+        success=True,
+        code="TASK_RETRIEVED",
+        message="Task retrieved successfully.",
+        data=Task.model_validate(task_entity),
+        correlation_id=request.state.correlation_id,
+    )
+
 
 @router.get(
     "/{task_id}",
@@ -192,6 +235,52 @@ def get_task(
         correlation_id=request.state.correlation_id,
     )
 
+@router.put(
+    "/by-number/{task_number}",
+    response_model=ApiResponse[Task],
+)
+def update_task_by_number(
+    request: Request,
+    task_number: str,
+    task: TaskUpdate,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+) -> ApiResponse[Task]:
+
+    existing = service.get_by_task_number(
+        task_number
+    )
+
+    if existing is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    try:
+        task_entity = service.update(
+            existing.task_id,
+            task,
+        )
+    except ValueError as error:
+        raise ApiException(
+            code="INVALID_TASK_UPDATE",
+            message=str(error),
+            status_code=status.HTTP_400_BAD_REQUEST,
+        ) from error
+
+    return ApiResponse[Task](
+        success=True,
+        code="TASK_UPDATED",
+        message="Task updated successfully.",
+        data=Task.model_validate(task_entity),
+        correlation_id=request.state.correlation_id,
+    )
 
 @router.put(
     "/{task_id}",
@@ -232,6 +321,51 @@ def update_task(
         correlation_id=request.state.correlation_id,
     )
 
+@router.delete(
+    "/by-number/{task_number}/hierarchy",
+    response_model=ApiResponse[dict[str, object]],
+)
+def delete_task_hierarchy_by_number(
+    request: Request,
+    task_number: str,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+) -> ApiResponse[dict[str, object]]:
+
+    task = service.get_by_task_number(
+        task_number
+    )
+
+    if task is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    try:
+        result = service.delete_hierarchy(
+            task_id=task.task_id,
+            deleted_by="Kiran",
+        )
+    except ValueError as error:
+        raise ApiException(
+            code="TASK_HIERARCHY_DELETE_NOT_ALLOWED",
+            message=str(error),
+            status_code=status.HTTP_409_CONFLICT,
+        ) from error
+
+    return ApiResponse[dict[str, object]](
+        success=True,
+        code="TASK_HIERARCHY_DELETED",
+        message="Task hierarchy deleted successfully.",
+        data=result,
+        correlation_id=request.state.correlation_id,
+    )
 
 @router.delete(
     "/{task_id}",

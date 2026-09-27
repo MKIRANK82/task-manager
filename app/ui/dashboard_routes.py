@@ -53,11 +53,11 @@ templates = Jinja2Templates(directory="templates")
 
 
 @router.get(
-    "/dashboard",
+    "/dashboard_old",
     response_class=HTMLResponse,
     include_in_schema=False,
 )
-def dashboard(
+def dashboard_old(
     request: Request,
     view: str = "all",
     service: TaskService = Depends(
@@ -82,7 +82,49 @@ def dashboard(
             "today_date": date.today(),
         },
     )
+@router.get(
+    "/dashboard",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+def dashboard(
+    request: Request,
+    view: str = "all",
+    layout: str = "tree",
+    service: TaskService = Depends(
+        get_task_service
+    ),
+) -> HTMLResponse:
 
+    allowed_views = {
+        "all",
+        "today",
+    }
+
+    allowed_layouts = {
+        "tree",
+        "quadrant",
+    }
+
+    if view not in allowed_views:
+        view = "all"
+
+    if layout not in allowed_layouts:
+        layout = "tree"
+
+    task_tree = service.get_tree(view)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "dashboard": service.get_dashboard(),
+            "task_tree": task_tree,
+            "current_view": view,
+            "current_layout": layout,
+            "today_date": date.today(),
+        },
+    )
 
 @router.get(
     "/ui/tasks/tree",

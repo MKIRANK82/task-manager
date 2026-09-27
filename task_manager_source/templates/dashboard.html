@@ -36,8 +36,10 @@ Dashboard | Task Manager
 
     <div class="d-flex flex-wrap gap-2">
 
+        <!-- ALL / TODAY -->
+
         <a
-            href="/dashboard?view=all"
+            href="/dashboard?view=all&layout={{ current_layout }}"
             class="btn btn-sm
                    {% if current_view == 'all' %}
                        btn-primary
@@ -49,7 +51,7 @@ Dashboard | Task Manager
         </a>
 
         <a
-            href="/dashboard?view=today"
+            href="/dashboard?view=today&layout={{ current_layout }}"
             class="btn btn-sm
                    {% if current_view == 'today' %}
                        btn-primary
@@ -60,40 +62,74 @@ Dashboard | Task Manager
             Today
         </a>
 
-        <button
-            type="button"
-            class="btn btn-outline-secondary btn-sm"
-            onclick="expandAllTasks()"
-        >
-            Expand All
-        </button>
+        <!-- TREE / QUADRANT -->
 
-        <button
-            type="button"
-            class="btn btn-outline-secondary btn-sm"
-            onclick="collapseAllTasks()"
+        <a
+            href="/dashboard?view={{ current_view }}&layout=tree"
+            class="btn btn-sm
+                   {% if current_layout == 'tree' %}
+                       btn-dark
+                   {% else %}
+                       btn-outline-dark
+                   {% endif %}"
         >
-            Collapse All
-        </button>
+            Tree View
+        </a>
 
-        <button
-            type="button"
+        <a
+            href="/dashboard?view={{ current_view }}&layout=quadrant"
+            class="btn btn-sm
+                   {% if current_layout == 'quadrant' %}
+                       btn-dark
+                   {% else %}
+                       btn-outline-dark
+                   {% endif %}"
+        >
+            Quadrant View
+        </a>
+
+        <!-- TREE CONTROLS -->
+
+        {% if current_layout == "tree" %}
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                onclick="expandAllTasks()"
+            >
+                Expand All
+            </button>
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                onclick="collapseAllTasks()"
+            >
+                Collapse All
+            </button>
+
+        {% endif %}
+
+        <a
+            href="/dashboard?view={{ current_view }}&layout={{ current_layout }}"
             class="btn btn-outline-primary btn-sm"
-            hx-get="/ui/tasks/tree?view={{ current_view }}"
-            hx-target="#task-tree-container"
-            hx-swap="innerHTML"
         >
             Refresh
-        </button>
+        </a>
 
     </div>
 </div>
+
+
+<!-- DASHBOARD SUMMARY -->
 
 <div class="row g-3 mb-4">
 
     <div class="col-12 col-sm-6 col-xl">
         <div class="dashboard-card">
-            <div class="dashboard-label">Active Tasks</div>
+            <div class="dashboard-label">
+                Active Tasks
+            </div>
 
             <div class="dashboard-value">
                 {{ dashboard.total_active }}
@@ -103,7 +139,9 @@ Dashboard | Task Manager
 
     <div class="col-12 col-sm-6 col-xl">
         <div class="dashboard-card">
-            <div class="dashboard-label">Planned Today</div>
+            <div class="dashboard-label">
+                Planned Today
+            </div>
 
             <div class="dashboard-value">
                 {{ dashboard.planned_today }}
@@ -113,7 +151,9 @@ Dashboard | Task Manager
 
     <div class="col-12 col-sm-6 col-xl">
         <div class="dashboard-card">
-            <div class="dashboard-label">Due Today</div>
+            <div class="dashboard-label">
+                Due Today
+            </div>
 
             <div class="dashboard-value">
                 {{ dashboard.due_today }}
@@ -123,7 +163,9 @@ Dashboard | Task Manager
 
     <div class="col-12 col-sm-6 col-xl">
         <div class="dashboard-card">
-            <div class="dashboard-label">Overdue</div>
+            <div class="dashboard-label">
+                Overdue
+            </div>
 
             <div class="dashboard-value">
                 {{ dashboard.overdue }}
@@ -133,7 +175,9 @@ Dashboard | Task Manager
 
     <div class="col-12 col-sm-6 col-xl">
         <div class="dashboard-card">
-            <div class="dashboard-label">In Progress</div>
+            <div class="dashboard-label">
+                In Progress
+            </div>
 
             <div class="dashboard-value">
                 {{ dashboard.in_progress }}
@@ -143,7 +187,9 @@ Dashboard | Task Manager
 
     <div class="col-12 col-sm-6 col-xl">
         <div class="dashboard-card">
-            <div class="dashboard-label">Blocked</div>
+            <div class="dashboard-label">
+                Blocked
+            </div>
 
             <div class="dashboard-value">
                 {{ dashboard.blocked }}
@@ -153,63 +199,269 @@ Dashboard | Task Manager
 
 </div>
 
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white py-3">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h2 class="h5 mb-1">
-                    {% if current_view == "today" %}
-                        Today's Tasks
-                    {% else %}
-                        All Tasks
-                    {% endif %}
-                </h2>
 
-                <p class="text-secondary small mb-0">
-                    {% if current_view == "today" %}
-                        Tasks planned to start or due today.
-                    {% else %}
+{% if current_layout == "tree" %}
+
+    <!-- TREE VIEW -->
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <div
+                class="d-flex
+                       justify-content-between
+                       align-items-center"
+            >
+                <div>
+                    <h2 class="h5 mb-1">
+                        {% if current_view == "today" %}
+                            Today's Tasks
+                        {% else %}
+                            All Tasks
+                        {% endif %}
+                    </h2>
+
+                    <p class="text-secondary small mb-0">
                         Click a task to view or edit it.
-                    {% endif %}
-                </p>
-            </div>
-
-            <div class="d-flex gap-2">
-                <button
-                    type="button"
-                    class="btn btn-outline-secondary btn-sm"
-                    onclick="expandAllTasks()"
-                >
-                    Expand All
-                </button>
-
-                <button
-                    type="button"
-                    class="btn btn-outline-secondary btn-sm"
-                    onclick="collapseAllTasks()"
-                >
-                    Collapse All
-                </button>
-
-                <button
-                    type="button"
-                    class="btn btn-outline-primary btn-sm"
-                    hx-get="/ui/tasks/tree"
-                    hx-target="#task-tree-container"
-                    hx-swap="innerHTML"
-                >
-                    Refresh
-                </button>
+                    </p>
+                </div>
             </div>
         </div>
+
+        <div
+            id="task-tree-container"
+            class="task-tree-container"
+        >
+            {% include "task_tree.html" %}
+        </div>
+
     </div>
 
-    <div
-        id="task-tree-container"
-        class="task-tree-container"
-    >
-        {% include "task_tree.html" %}
+
+{% else %}
+
+    <!-- QUADRANT VIEW -->
+
+    {% set ns = namespace(
+        q1=[],
+        q2=[],
+        q3=[],
+        q4=[]
+    ) %}
+
+    {#
+        task_tree is hierarchical, so this recursive
+        macro collects every task including children.
+    #}
+
+    {% macro collect_tasks(tasks) %}
+
+        {% for task in tasks %}
+
+            {% if task.is_important and task.is_urgent %}
+                {% set ns.q1 = ns.q1 + [task] %}
+
+            {% elif task.is_important and not task.is_urgent %}
+                {% set ns.q2 = ns.q2 + [task] %}
+
+            {% elif not task.is_important and task.is_urgent %}
+                {% set ns.q3 = ns.q3 + [task] %}
+
+            {% else %}
+                {% set ns.q4 = ns.q4 + [task] %}
+            {% endif %}
+
+            {% if task.children %}
+                {{ collect_tasks(task.children) }}
+            {% endif %}
+
+        {% endfor %}
+
+    {% endmacro %}
+
+    {# Execute collector without displaying its output #}
+    {% set ignored = collect_tasks(task_tree) %}
+
+
+    {% macro quadrant_task(task) %}
+
+        <a
+            href="/tasks/{{ task.task_id }}"
+            class="text-decoration-none text-reset"
+        >
+            <div class="border rounded p-2 mb-2 bg-white">
+
+                <div
+                    class="d-flex
+                           justify-content-between
+                           gap-2"
+                >
+                    <div>
+                        <span class="fw-semibold">
+                            {{ task.task_number }}
+                        </span>
+
+                        <span class="ms-1">
+                            {{ task.short_description }}
+                        </span>
+                    </div>
+
+                    <span class="badge text-bg-light">
+                        {{ task.status.value
+                           if task.status.value is defined
+                           else task.status }}
+                    </span>
+                </div>
+
+                {% if task.planned_end_date %}
+                    <div class="small text-secondary mt-1">
+                        End:
+                        {{ task.planned_end_date.strftime(
+                            "%d %b %Y"
+                        ) }}
+                    </div>
+                {% endif %}
+
+            </div>
+        </a>
+
+    {% endmacro %}
+
+
+    <div class="row g-3">
+
+        <!-- Q1 -->
+
+        <div class="col-12 col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-header bg-success-subtle border-success">
+                <div class="fw-bold text-success">
+                    Q1 — Important & Urgent
+                </div>
+                <div class="small text-secondary">
+                    Do first
+                </div>
+            </div>
+
+                <div class="card-body">
+
+                    {% for task in ns.q1 %}
+                        {{ quadrant_task(task) }}
+                    {% else %}
+                        <div class="text-secondary small">
+                            No tasks
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Q2 -->
+
+        <div class="col-12 col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+               <div class="card-header bg-success-subtle border-success">
+                <div class="fw-bold text-success">
+                        Q2 — Important & Not Urgent
+                    </div>
+
+                    <div class="small text-secondary">
+                        Schedule
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    {% for task in ns.q2 %}
+                        {{ quadrant_task(task) }}
+                    {% else %}
+                        <div class="text-secondary small">
+                            No tasks
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Q3 -->
+
+        <div class="col-12 col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-header bg-success-subtle border-success">
+                <div class="fw-bold text-success">
+                        Q3 — Not Important & Urgent
+                    </div>
+
+                    <div class="small text-secondary">
+                        Delegate / minimize
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    {% for task in ns.q3 %}
+                        {{ quadrant_task(task) }}
+                    {% else %}
+                        <div class="text-secondary small">
+                            No tasks
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Q4 -->
+
+        <div class="col-12 col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-header bg-success-subtle border-success">
+                <div class="fw-bold text-success">
+                        Q4 — Not Important & Not Urgent
+                    </div>
+
+                    <div class="small text-secondary">
+                        Low attention
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    {% for task in ns.q4 %}
+                        {{ quadrant_task(task) }}
+                    {% else %}
+                        <div class="text-secondary small">
+                            No tasks
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
     </div>
-</div>
+
+{% endif %}
 
 {% endblock %}

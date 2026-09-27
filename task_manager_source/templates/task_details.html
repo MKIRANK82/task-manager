@@ -875,6 +875,31 @@ Task {{ task.task_number }} | Task Manager
                                 {% endif %}
                             </strong>
                         </div>
+                        <div class="side-detail-item">
+                            <span>Classification</span>
+
+                            <strong>
+                                {% if task.is_important %}
+                                    Important
+                                {% else %}
+                                    <span class="text-muted text-decoration-line-through">
+                                        Important
+                                    </span>
+                                {% endif %}
+
+                                &nbsp;|&nbsp;
+
+                                {% if task.is_urgent %}
+                                    Urgent
+                                {% else %}
+                                    <span class="text-muted text-decoration-line-through">
+                                        Urgent
+                                    </span>
+                                {% endif %}
+                            </strong>
+                        </div>
+                                                
+
 
                     </div>
 
