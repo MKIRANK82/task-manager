@@ -8,6 +8,13 @@ from fastapi import (
     status,
 )
 
+from app.config.dependencies import get_task_dependency_service
+from app.models.task_dependency import TaskDependencyCreate
+
+from app.services.task_dependency_service import (
+    TaskDependencyService,
+)
+
 from app.config.dependencies import get_task_service
 from app.errors.api_exception import ApiException
 from app.models.api_response import ApiResponse
@@ -24,11 +31,419 @@ from app.models.task import (
 )
 from app.services.task_service import TaskService
 
+from app.config.dependencies import get_task_activity_service
+
+from app.models.task_activity import (
+    ActivityType,
+    TaskActivityCreate,
+)
+
+from app.services.task_activity_service import (
+    TaskActivityService,
+)
+
+from pydantic import BaseModel
+
+
+class TaskCommentRequest(BaseModel):
+    message: str
+    created_by: str = "Kiran"
+
+class TaskDependencyRequest(BaseModel):
+    depends_on_task_number: str
+    created_by: str = "Kiran"
 
 router = APIRouter(
     prefix="/tasks",
     tags=["Tasks"],
 )
+
+
+@router.post(
+    "/by-number/{task_number}/dependencies",
+    response_model=ApiResponse[dict[str, object]],
+    status_code=status.HTTP_201_CREATED,
+)
+def add_task_dependency_by_number(
+    request: Request,
+    task_number: str,
+    dependency: TaskDependencyRequest,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+    dependency_service: TaskDependencyService = Depends(
+        get_task_dependency_service
+    ),
+) -> ApiResponse[dict[str, object]]:
+
+    task = service.get_by_task_number(
+        task_number
+    )
+
+    if task is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    depends_on_task = service.get_by_task_number(
+        dependency.depends_on_task_number
+    )
+
+    if depends_on_task is None:
+        raise ApiException(
+            code="DEPENDENCY_TASK_NOT_FOUND",
+            message=(
+                "Dependency task number "
+                f"{dependency.depends_on_task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    try:
+        created_dependency = (
+            dependency_service.add_dependency(
+                TaskDependencyCreate(
+                    task_id=task.task_id,
+                    depends_on_task_id=(
+                        depends_on_task.task_id
+                    ),
+                    created_by=(
+                        dependency.created_by.strip()
+                        or "Kiran"
+                    ),
+                )
+            )
+        )
+
+    except ValueError as error:
+        raise ApiException(
+            code="INVALID_TASK_DEPENDENCY",
+            message=str(error),
+            status_code=status.HTTP_409_CONFLICT,
+        ) from error
+
+    return ApiResponse[dict[str, object]](
+        success=True,
+        code="TASK_DEPENDENCY_CREATED",
+        message="Task dependency created successfully.",
+        data={
+            "task_id": task.task_id,
+            "task_number": task.task_number,
+            "depends_on_task_id": depends_on_task.task_id,
+            "depends_on_task_number": (
+                depends_on_task.task_number
+            ),
+            "dependency": serialize_dependency(
+                created_dependency
+            ),
+        },
+        correlation_id=request.state.correlation_id,
+    )
+
+@router.delete(
+    "/by-number/{task_number}/dependencies/{depends_on_task_number}",
+    response_model=ApiResponse[dict[str, object]],
+)
+def delete_task_dependency_by_number(
+    request: Request,
+    task_number: str,
+    depends_on_task_number: str,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+    dependency_service: TaskDependencyService = Depends(
+        get_task_dependency_service
+    ),
+) -> ApiResponse[dict[str, object]]:
+
+    task = service.get_by_task_number(
+        task_number
+    )
+
+    if task is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    depends_on_task = service.get_by_task_number(
+        depends_on_task_number
+    )
+
+    if depends_on_task is None:
+        raise ApiException(
+            code="DEPENDENCY_TASK_NOT_FOUND",
+            message=(
+                f"Dependency task number "
+                f"{depends_on_task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    dependencies = dependency_service.get_dependencies(
+        task.task_id
+    )
+
+    dependency_id = None
+
+    for item in dependencies:
+
+        dependency_task = item["task"]
+
+        if (
+            dependency_task.task_id
+            == depends_on_task.task_id
+        ):
+            dependency_id = item["dependency_id"]
+            break
+
+    if dependency_id is None:
+        raise ApiException(
+            code="TASK_DEPENDENCY_NOT_FOUND",
+            message=(
+                f"Task {task_number} does not depend on "
+                f"task {depends_on_task_number}."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    deleted = dependency_service.remove_dependency(
+        dependency_id=dependency_id,
+        removed_by="Kiran",
+    )
+
+    if not deleted:
+        raise ApiException(
+            code="TASK_DEPENDENCY_NOT_FOUND",
+            message="Task dependency was not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    return ApiResponse[dict[str, object]](
+        success=True,
+        code="TASK_DEPENDENCY_REMOVED",
+        message="Task dependency removed successfully.",
+        data={
+            "task_number": task.task_number,
+            "depends_on_task_number": (
+                depends_on_task.task_number
+            ),
+            "dependency_id": dependency_id,
+        },
+        correlation_id=request.state.correlation_id,
+    )
+
+@router.get(
+    "/by-number/{task_number}/dependencies",
+    response_model=ApiResponse[dict[str, object]],
+)
+def get_task_dependencies_by_number(
+    request: Request,
+    task_number: str,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+    dependency_service: TaskDependencyService = Depends(
+        get_task_dependency_service
+    ),
+) -> ApiResponse[dict[str, object]]:
+
+    task = service.get_by_task_number(
+        task_number
+    )
+
+    if task is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    dependencies = dependency_service.get_dependencies(
+        task.task_id
+    )
+
+    required_by = dependency_service.get_required_by(
+        task.task_id
+    )
+
+    dependency_state = (
+        dependency_service.get_dependency_state(
+            task.task_id
+        )
+    )
+
+    return ApiResponse[dict[str, object]](
+        success=True,
+        code="TASK_DEPENDENCIES_RETRIEVED",
+        message="Task dependencies retrieved successfully.",
+        data={
+            "task_id": task.task_id,
+            "task_number": task.task_number,
+
+            "dependencies": [
+                serialize_dependency(item)
+                for item in dependencies
+            ],
+
+            "required_by": [
+                serialize_dependency(item)
+                for item in required_by
+            ],
+
+            "dependency_state": serialize_dependency_state(
+                dependency_state
+            ),
+        },
+        correlation_id=request.state.correlation_id,
+    )
+
+
+@router.get(
+    "/by-number/{task_number}/activities",
+    response_model=ApiResponse[list[dict[str, object]]],
+)
+def get_task_activities_by_number(
+    request: Request,
+    task_number: str,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+    activity_service: TaskActivityService = Depends(
+        get_task_activity_service
+    ),
+) -> ApiResponse[list[dict[str, object]]]:
+
+    task = service.get_by_task_number(
+        task_number
+    )
+
+    if task is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    activities = activity_service.get_by_task_id(
+        task.task_id
+    )
+
+    activity_data = [
+        {
+            "activity_id": activity.activity_id,
+            "task_id": activity.task_id,
+            "task_number": task.task_number,
+            "activity_type": (
+                activity.activity_type.value
+                if hasattr(activity.activity_type, "value")
+                else str(activity.activity_type)
+            ),
+            "title": activity.title,
+            "message": activity.message,
+            "created_by": activity.created_by,
+            "created_at": activity.created_at,
+        }
+        for activity in activities
+    ]
+
+    return ApiResponse[list[dict[str, object]]](
+        success=True,
+        code="TASK_ACTIVITIES_RETRIEVED",
+        message="Task activities retrieved successfully.",
+        data=activity_data,
+        correlation_id=request.state.correlation_id,
+    )
+
+
+@router.post(
+    "/by-number/{task_number}/activities",
+    response_model=ApiResponse[dict[str, object]],
+    status_code=status.HTTP_201_CREATED,
+)
+def add_task_activity_by_number(
+    request: Request,
+    task_number: str,
+    activity: TaskCommentRequest,
+    service: TaskService = Depends(
+        get_task_service
+    ),
+    activity_service: TaskActivityService = Depends(
+        get_task_activity_service
+    ),
+) -> ApiResponse[dict[str, object]]:
+
+    task = service.get_by_task_number(
+        task_number
+    )
+
+    if task is None:
+        raise ApiException(
+            code="TASK_NOT_FOUND",
+            message=(
+                f"Task number {task_number} "
+                "was not found."
+            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    cleaned_message = activity.message.strip()
+
+    if not cleaned_message:
+        raise ApiException(
+            code="INVALID_ACTIVITY",
+            message="Activity message cannot be empty.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    created_activity = activity_service.create(
+        TaskActivityCreate(
+            task_id=task.task_id,
+            activity_type=ActivityType.COMMENT,
+            title="Comment",
+            message=cleaned_message,
+            created_by=(
+                activity.created_by.strip()
+                or "Kiran"
+            ),
+        )
+    )
+
+    return ApiResponse[dict[str, object]](
+        success=True,
+        code="TASK_ACTIVITY_CREATED",
+        message="Task activity created successfully.",
+        data={
+            "activity_id": created_activity.activity_id,
+            "task_id": task.task_id,
+            "task_number": task.task_number,
+            "activity_type": "comment",
+            "title": "Comment",
+            "message": cleaned_message,
+            "created_by": (
+                activity.created_by.strip()
+                or "Kiran"
+            ),
+        },
+        correlation_id=request.state.correlation_id,
+    )
 
 
 @router.post(
@@ -401,3 +816,163 @@ def delete_task(
         data=None,
         correlation_id=request.state.correlation_id,
     )
+
+def serialize_dependency(value):
+    if value is None:
+        return None
+
+    if isinstance(value, (str, int, float, bool)):
+        return value
+
+    if isinstance(value, list):
+        return [
+            serialize_dependency(item)
+            for item in value
+        ]
+
+    if isinstance(value, tuple):
+        return [
+            serialize_dependency(item)
+            for item in value
+        ]
+
+    if isinstance(value, dict):
+        return {
+            key: serialize_dependency(item)
+            for key, item in value.items()
+        }
+
+    # SQLAlchemy TaskEntity
+    if hasattr(value, "task_id") and hasattr(
+        value,
+        "task_number",
+    ):
+        return {
+            "task_id": value.task_id,
+            "task_number": value.task_number,
+            "short_description": value.short_description,
+            "status": (
+                value.status.value
+                if hasattr(value.status, "value")
+                else str(value.status)
+            ),
+        }
+
+    # Other SQLAlchemy/model objects
+    if hasattr(value, "__dict__"):
+        return {
+            key: serialize_dependency(item)
+            for key, item in vars(value).items()
+            if not key.startswith("_")
+        }
+
+    return str(value)
+
+
+def serialize_dependency(value):
+    if value is None:
+        return None
+
+    if isinstance(value, (str, int, float, bool)):
+        return value
+
+    if isinstance(value, list):
+        return [
+            serialize_dependency(item)
+            for item in value
+        ]
+
+    if isinstance(value, tuple):
+        return [
+            serialize_dependency(item)
+            for item in value
+        ]
+
+    if isinstance(value, dict):
+        return {
+            key: serialize_dependency(item)
+            for key, item in value.items()
+        }
+
+    # SQLAlchemy TaskEntity
+    if hasattr(value, "task_id") and hasattr(
+        value,
+        "task_number",
+    ):
+        return {
+            "task_id": value.task_id,
+            "task_number": value.task_number,
+            "short_description": value.short_description,
+            "status": (
+                value.status.value
+                if hasattr(value.status, "value")
+                else str(value.status)
+            ),
+        }
+
+    # Other SQLAlchemy/model objects
+    if hasattr(value, "__dict__"):
+        return {
+            key: serialize_dependency(item)
+            for key, item in vars(value).items()
+            if not key.startswith("_")
+        }
+
+    return str(value)
+
+
+# Below is helper function
+def serialize_dependency(value):
+    if value is None:
+        return None
+
+    if isinstance(value, (str, int, float, bool)):
+        return value
+
+    if isinstance(value, list):
+        return [
+            serialize_dependency(item)
+            for item in value
+        ]
+
+    if isinstance(value, tuple):
+        return [
+            serialize_dependency(item)
+            for item in value
+        ]
+
+    if isinstance(value, dict):
+        return {
+            key: serialize_dependency(item)
+            for key, item in value.items()
+        }
+
+    # SQLAlchemy TaskEntity
+    if hasattr(value, "task_id") and hasattr(
+        value,
+        "task_number",
+    ):
+        return {
+            "task_id": value.task_id,
+            "task_number": value.task_number,
+            "short_description": value.short_description,
+            "status": (
+                value.status.value
+                if hasattr(value.status, "value")
+                else str(value.status)
+            ),
+        }
+
+    # Other SQLAlchemy/model objects
+    if hasattr(value, "__dict__"):
+        return {
+            key: serialize_dependency(item)
+            for key, item in vars(value).items()
+            if not key.startswith("_")
+        }
+
+    return str(value)
+
+
+def serialize_dependency_state(value):
+    return serialize_dependency(value)

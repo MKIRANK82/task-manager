@@ -26,6 +26,7 @@ from app.ui.task_excel_routes import (
     router as task_excel_router,
 )
 
+
 from app.ui.work_from_office_routes import (
     router as work_from_office_router,
 )
@@ -224,4 +225,15 @@ def health_check(
             "status": "healthy",
         },
         correlation_id=request.state.correlation_id,
+    )
+
+if __name__ == "__main__":
+    import uvicorn
+    print("In main")
+
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=8050,
+        reload=True,
     )

@@ -11,6 +11,9 @@ from app.config.dependencies import (
 from app.services.work_from_office_service import (
     WorkFromOfficeService,
 )
+from pydantic import BaseModel
+class WorkFromOfficeToggleRequest(BaseModel):
+    work_date: date
 
 
 router = APIRouter()
@@ -91,6 +94,34 @@ def work_from_office_calendar(
         },
     )
 
+@router.get("/api/v1/work-from-office/{year}/{month}")
+def get_work_from_office_month_api(
+    year: int,
+    month: int,
+    service: WorkFromOfficeService = Depends(
+        get_work_from_office_service
+    ),
+):
+    month_data = service.get_month(
+        year=year,
+        month=month,
+    )
+
+    return {
+        "year": month_data["year"],
+        "month": month_data["month"],
+        "selected_dates": sorted(
+            work_date.isoformat()
+            for work_date
+            in month_data["selected_dates"]
+        ),
+        "selected_count": (
+            month_data["selected_count"]
+        ),
+        "target_count": (
+            month_data["target_count"]
+        ),
+    }
 
 @router.post("/work-from-office/toggle")
 def toggle_work_from_office(
@@ -111,3 +142,26 @@ def toggle_work_from_office(
         ),
         status_code=303,
     )
+
+@router.post("/api/v1/work-from-office/toggle")
+def toggle_work_from_office_api(
+    request: WorkFromOfficeToggleRequest,
+    service: WorkFromOfficeService = Depends(
+        get_work_from_office_service
+    ),
+):
+    selected = service.toggle_date(
+        request.work_date
+    )
+
+    month_data = service.get_month(
+        year=request.work_date.year,
+        month=request.work_date.month,
+    )
+
+    return {
+        "work_date": request.work_date.isoformat(),
+        "selected": selected,
+        "selected_count": month_data["selected_count"],
+        "target_count": month_data["target_count"],
+    }

@@ -1,0 +1,2 @@
+ uv run python -m mcp_server.rest_server
+ npx -y @modelcontextprotocol/inspector

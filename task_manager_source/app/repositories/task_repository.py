@@ -76,6 +76,9 @@ class TaskRepository:
         assigned_to: str | None = None,
         category: str | None = None,
         search: str | None = None,
+        tag: str | None = None,
+        is_important: bool | None = None,
+        is_urgent: bool | None = None,
         planned_today: bool = False,
         due_today: bool = False,
         overdue: bool = False,
@@ -90,6 +93,9 @@ class TaskRepository:
             assigned_to=assigned_to,
             category=category,
             search=search,
+            tag=tag,
+            is_important=is_important,
+            is_urgent=is_urgent,
             planned_today=planned_today,
             due_today=due_today,
             overdue=overdue,
@@ -350,6 +356,9 @@ class TaskRepository:
         assigned_to: str | None,
         category: str | None,
         search: str | None,
+        tag: str | None,
+        is_important: bool | None,
+        is_urgent: bool | None,
         planned_today: bool,
         due_today: bool,
         overdue: bool,
@@ -389,6 +398,23 @@ class TaskRepository:
             filters.append(
                 func.lower(TaskEntity.category)
                 == category.lower()
+            )
+
+        if is_important is not None:
+            filters.append(
+                TaskEntity.is_important == is_important
+            )
+
+        if is_urgent is not None:
+            filters.append(
+                TaskEntity.is_urgent == is_urgent
+            )
+
+        if tag is not None:
+            filters.append(
+                TaskEntity.tags.ilike(
+                    f'%"{tag.strip()}"%'
+                )
             )
 
         if search:
@@ -539,7 +565,19 @@ class TaskRepository:
 
         return descendants
 
-
+    def get_by_task_number(
+        self,
+        task_number: str,
+    ) -> TaskEntity | None:
+        return (
+            self.database.query(TaskEntity)
+            .filter(
+                TaskEntity.task_number == task_number,
+                TaskEntity.is_active.is_(True),
+            )
+            .first()
+        )
+    
     def delete_tasks_by_ids(
         self,
         task_ids: list[int],

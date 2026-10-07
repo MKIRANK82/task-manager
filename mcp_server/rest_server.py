@@ -521,8 +521,325 @@ def delete_task_by_number(
                 f"{error.response.text}"
             ),
         }
+@mcp.tool()
+def add_task_comment_by_number(
+    task_number: str,
+    message: str,
+    created_by: str = "Kiran",
+) -> dict:
+    """
+    Add a comment/activity to a task identified by its task number.
 
-    
+    Use this to record progress, findings, actions performed,
+    validation results, or other useful work history on a task.
+    """
+
+    payload = {
+        "message": message,
+        "created_by": created_by,
+    }
+
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/tasks/by-number/"
+            f"{task_number}/activities",
+            json=payload,
+            timeout=10,
+        )
+
+        if response.status_code == 404:
+            return {
+                "success": False,
+                "message": f"Task {task_number} was not found.",
+            }
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "activity": result.get("data"),
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+
+
+@mcp.tool()
+def get_task_activities_by_number(
+    task_number: str,
+) -> dict:
+    """
+    Get the activity/history for a task identified by its task number.
+
+    Use this to understand previous comments, progress, actions,
+    findings, and other recorded history before working on a task.
+    """
+
+    try:
+        response = httpx.get(
+            f"{API_BASE_URL}/tasks/by-number/"
+            f"{task_number}/activities",
+            timeout=10,
+        )
+
+        if response.status_code == 404:
+            return {
+                "success": False,
+                "message": f"Task {task_number} was not found.",
+            }
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "activities": result.get("data", []),
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+
+@mcp.tool()
+def get_task_dependencies_by_number(
+    task_number: str,
+) -> dict:
+    """
+    Get dependency information for a task by task number.
+
+    Use this before starting work on a task to determine
+    whether prerequisite tasks are complete and whether
+    the task is ready, waiting, delayed, or cancelled.
+    """
+
+    try:
+        response = httpx.get(
+            f"{API_BASE_URL}/tasks/by-number/"
+            f"{task_number}/dependencies",
+            timeout=10,
+        )
+
+        if response.status_code == 404:
+            return {
+                "success": False,
+                "message": (
+                    f"Task {task_number} was not found."
+                ),
+            }
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "dependency_info": result.get("data"),
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+
+@mcp.tool()
+def add_task_dependency_by_number(
+    task_number: str,
+    depends_on_task_number: str,
+    created_by: str = "Kiran",
+) -> dict:
+    """
+    Add a dependency between two tasks.
+
+    The task identified by task_number will depend on
+    depends_on_task_number.
+
+    Example:
+    task_number="7.2"
+    depends_on_task_number="7.1"
+
+    means task 7.2 depends on task 7.1 and should not
+    be started until 7.1 is satisfied.
+    """
+
+    payload = {
+        "depends_on_task_number": depends_on_task_number,
+        "created_by": created_by,
+    }
+
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/tasks/by-number/"
+            f"{task_number}/dependencies",
+            json=payload,
+            timeout=10,
+        )
+
+        if response.status_code == 404:
+            result = response.json()
+
+            return {
+                "success": False,
+                "message": result.get(
+                    "message",
+                    "Task was not found.",
+                ),
+            }
+
+        if response.status_code == 409:
+            result = response.json()
+
+            return {
+                "success": False,
+                "message": result.get(
+                    "message",
+                    "Dependency could not be created.",
+                ),
+            }
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "dependency": result.get("data"),
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+
+@mcp.tool()
+def delete_task_dependency_by_number(
+    task_number: str,
+    depends_on_task_number: str,
+) -> dict:
+    """
+    Remove a dependency between two tasks.
+
+    Example:
+    task_number="7.2"
+    depends_on_task_number="7.1"
+
+    removes the rule that task 7.2 depends on task 7.1.
+    """
+
+    try:
+        response = httpx.delete(
+            f"{API_BASE_URL}/tasks/by-number/"
+            f"{task_number}/dependencies/"
+            f"{depends_on_task_number}",
+            timeout=10,
+        )
+
+        if response.status_code == 404:
+            result = response.json()
+
+            return {
+                "success": False,
+                "message": result.get(
+                    "message",
+                    "Task dependency was not found.",
+                ),
+            }
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "dependency": result.get("data"),
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+@mcp.tool()
+def get_work_from_office_month(
+    year: int,
+    month: int,
+) -> dict:
+    """
+    Get work-from-office dates and monthly progress.
+
+    Returns the selected WFO dates, number of selected
+    days, and monthly target.
+    """
+
+    try:
+        response = httpx.get(
+            f"{API_BASE_URL}/work-from-office/"
+            f"{year}/{month}",
+            timeout=10,
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "wfo": result,
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+
+@mcp.tool()
+def toggle_work_from_office_date(
+    work_date: str,
+) -> dict:
+    """
+    Toggle a work-from-office date.
+
+    work_date must be YYYY-MM-DD.
+
+    If the date is not currently selected, it will be
+    selected. If it is already selected, it will be
+    removed.
+    """
+
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/work-from-office/toggle",
+            json={
+                "work_date": work_date,
+            },
+            timeout=10,
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return {
+            "success": True,
+            "wfo": result,
+        }
+
+    except httpx.HTTPError as error:
+        return {
+            "success": False,
+            "message": str(error),
+        }
+
 if __name__ == "__main__":
     mcp.run(
         transport="streamable-http",

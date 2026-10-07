@@ -17,54 +17,56 @@ async def main():
 
         agent = Agent(
             name="Task Manager AI",
-            instructions="""
-You are testing my task-management MCP system.
+            
+            instructions = """
+You are testing task dependency behavior.
 
-Use the MCP tools rather than merely describing what should be done.
-
-Perform this workflow:
+Perform the following test using the task management MCP tools.
 
 1. Create a top-level task named:
-   "AI MCP End To End Test"
+   "AI Dependency Test"
 
-2. Create these subtasks under it:
-   - Analyse requirements
-   - Implement solution
-   - Validate result
+2. Create two subtasks:
+   - "Prepare requirements"
+   - "Build implementation"
 
-3. Under "Implement solution", create:
-   - Write code
-   - Run tests
+3. Make "Build implementation" depend on
+   "Prepare requirements".
 
-4. Add the tag "ai-action" to "Write code".
-   Mark it important.
+4. Read the dependency information for
+   "Build implementation".
 
-5. Use list_tasks with tag="ai-action" to find the AI work.
+5. Do NOT complete "Build implementation" while its
+   dependency is unsatisfied.
 
-6. Simulate completing that work by updating "Write code"
-   to status completed.
+6. Add a comment to "Build implementation" saying:
+   "Waiting for prerequisite task to be completed."
 
-7. Try to permanently delete the TOP-LEVEL test task with
-   confirm=true BEFORE completing the other tasks.
+7. Complete "Prepare requirements" with progress 100.
 
-   This deletion SHOULD fail because unfinished tasks remain.
-   Do not treat that failure as an error in the test.
+8. Read the dependency information for
+   "Build implementation" again.
 
-8. After the expected deletion failure, mark every remaining
-   task in this test hierarchy completed.
+9. Verify that its dependency is now satisfied and that
+   the task is ready.
 
-9. Permanently delete the TOP-LEVEL task hierarchy with
-   confirm=true.
+10. Add a comment to "Build implementation" saying:
+    "Prerequisite completed. Work can now proceed."
 
-10. Report:
-    - root task number
-    - subtasks created
-    - ai-action task found
-    - whether the first delete correctly failed
-    - whether the final hierarchy delete succeeded
+11. Complete "Build implementation" with progress 100.
 
-Do not operate on tasks outside the
-"AI MCP End To End Test" hierarchy.
+12. Complete the parent task with progress 100.
+
+13. Report:
+    - parent task number
+    - both subtask numbers
+    - dependency relationship
+    - dependency state before prerequisite completion
+    - dependency state after prerequisite completion
+    - final status of all three tasks
+
+Do not delete any tasks.
+Do not modify unrelated tasks.
 """,
             mcp_servers=[task_server],
         )

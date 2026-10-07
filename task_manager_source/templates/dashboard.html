@@ -255,20 +255,27 @@ Dashboard | Task Manager
     #}
 
     {% macro collect_tasks(tasks) %}
-
         {% for task in tasks %}
 
-            {% if task.is_important and task.is_urgent %}
-                {% set ns.q1 = ns.q1 + [task] %}
+            {% set status = task.status.value
+                if task.status.value is defined
+                else task.status %}
 
-            {% elif task.is_important and not task.is_urgent %}
-                {% set ns.q2 = ns.q2 + [task] %}
+            {% if status not in ["completed", "closed", "cancelled"] %}
 
-            {% elif not task.is_important and task.is_urgent %}
-                {% set ns.q3 = ns.q3 + [task] %}
+                {% if task.is_important and task.is_urgent %}
+                    {% set ns.q1 = ns.q1 + [task] %}
 
-            {% else %}
-                {% set ns.q4 = ns.q4 + [task] %}
+                {% elif task.is_important and not task.is_urgent %}
+                    {% set ns.q2 = ns.q2 + [task] %}
+
+                {% elif not task.is_important and task.is_urgent %}
+                    {% set ns.q3 = ns.q3 + [task] %}
+
+                {% else %}
+                    {% set ns.q4 = ns.q4 + [task] %}
+                {% endif %}
+
             {% endif %}
 
             {% if task.children %}
@@ -276,7 +283,7 @@ Dashboard | Task Manager
             {% endif %}
 
         {% endfor %}
-
+        
     {% endmacro %}
 
     {# Execute collector without displaying its output #}

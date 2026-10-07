@@ -88,6 +88,12 @@ class TaskService:
         task_id: int,
     ) -> TaskEntity | None:
         return self.repository.get_by_id(task_id)
+    
+    def get_by_task_number(
+        self,
+        task_number: str,
+    ) -> TaskEntity | None:
+        return self.repository.get_by_task_number(task_number)
 
     def get_filtered(
         self,
@@ -99,6 +105,9 @@ class TaskService:
         assigned_to: str | None,
         category: str | None,
         search: str | None,
+        tag: str | None,
+        is_important: bool | None,
+        is_urgent: bool | None,
         planned_today: bool,
         due_today: bool,
         overdue: bool,
@@ -114,6 +123,9 @@ class TaskService:
                 assigned_to=assigned_to,
                 category=category,
                 search=search,
+                tag=tag,
+                is_important=is_important,
+                is_urgent=is_urgent,
                 planned_today=planned_today,
                 due_today=due_today,
                 overdue=overdue,
