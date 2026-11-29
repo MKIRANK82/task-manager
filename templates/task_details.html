@@ -397,6 +397,130 @@ Task {{ task.task_number }} | Task Manager
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
 
+                    <div
+                        class="d-flex
+                            justify-content-between
+                            align-items-center
+                            mb-3"
+                    >
+                        <h2 class="h5 mb-0">
+                            Steps
+                        </h2>
+
+                        {% if total_step_count > 0 %}
+                            <span class="badge text-bg-secondary">
+                                {{ completed_step_count }}
+                                /
+                                {{ total_step_count }}
+                                complete
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {% if steps %}
+
+                        <div class="list-group list-group-flush mb-3">
+
+                            {% for step in steps %}
+
+                                <div
+                                    class="list-group-item
+                                        px-0
+                                        d-flex
+                                        align-items-center
+                                        gap-2"
+                                >
+
+                                    {% if step.is_completed %}
+
+                                        <form
+                                            method="post"
+                                            action="/tasks/{{ task.task_id }}/steps/{{ step.step_id }}/uncomplete"
+                                            class="m-0"
+                                        >
+                                            <button
+                                                type="submit"
+                                                class="btn btn-link p-0 text-decoration-none fs-5"
+                                                title="Mark incomplete"
+                                            >
+                                                ☑
+                                            </button>
+                                        </form>
+
+                                        <span
+                                            class="text-secondary
+                                                text-decoration-line-through"
+                                        >
+                                            {{ step.description }}
+                                        </span>
+
+                                    {% else %}
+
+                                        <form
+                                            method="post"
+                                            action="/tasks/{{ task.task_id }}/steps/{{ step.step_id }}/complete"
+                                            class="m-0"
+                                        >
+                                            <button
+                                                type="submit"
+                                                class="btn btn-link p-0 text-decoration-none fs-5"
+                                                title="Mark complete"
+                                            >
+                                                ☐
+                                            </button>
+                                        </form>
+
+                                        <span>
+                                            {{ step.description }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <p class="text-secondary">
+                            No steps added.
+                        </p>
+
+                    {% endif %}
+
+                    <form
+                        method="post"
+                        action="/tasks/{{ task.task_id }}/steps"
+                    >
+                        <div class="input-group">
+
+                            <input
+                                type="text"
+                                name="description"
+                                maxlength="500"
+                                class="form-control"
+                                placeholder="Add a step..."
+                                required
+                            >
+
+                            <button
+                                type="submit"
+                                class="btn btn-outline-primary"
+                            >
+                                Add Step
+                            </button>
+
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+
                     <h2 class="h5 mb-3">
                         Add Comment
                     </h2>

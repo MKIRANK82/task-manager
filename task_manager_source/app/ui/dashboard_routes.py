@@ -20,6 +20,7 @@ from app.config.dependencies import (
     get_task_activity_service,
     get_task_dependency_service,
     get_task_service,
+    get_task_step_service
 )
 
 from app.models.task_dependency import (
@@ -46,6 +47,14 @@ from app.models.task_activity import (
 from app.services.task_activity_service import (
     TaskActivityService,
 )
+
+
+from app.services.task_step_service import (
+    TaskStepService,
+)
+
+from app.models.task_step import TaskStepCreate
+
 
 router = APIRouter(tags=["UI"])
 
@@ -309,6 +318,10 @@ def task_details(
     attachment_service: TaskAttachmentService = Depends(
         get_task_attachment_service
     ),
+     step_service: TaskStepService = Depends(
+        get_task_step_service
+    ),
+
 ) -> HTMLResponse:
 
     task_entity = service.get_by_id(
@@ -356,6 +369,17 @@ def task_details(
         )
     )
 
+    steps = step_service.get_by_task_id(
+        task_id
+    )
+    print(f"Steps for task {task_id}: {steps}")
+
+    completed_step_count = sum(
+        1
+        for step in steps
+        if step.is_completed
+    )
+
     can_delete, delete_reason = (
         service.can_delete_hierarchy(
             task_id
@@ -384,6 +408,13 @@ def task_details(
 
             # Attachments
             "attachments": attachments,
+
+            # Steps / checklist
+            "steps": steps,
+            "completed_step_count": (
+                completed_step_count
+            ),
+            "total_step_count": len(steps),
 
             # Dependency information
             "dependencies": dependencies,
@@ -1014,5 +1045,81 @@ def remove_task_dependency(
 
     return RedirectResponse(
         url=f"/tasks/{task_id}?dependency_removed=true",
+        status_code=303,
+    )
+
+@router.post(
+    "/tasks/{task_id}/steps",
+    include_in_schema=False,
+)
+def add_task_step(
+    task_id: int,
+    description: str = Form(...),
+    step_service: TaskStepService = Depends(
+        get_task_step_service
+    ),
+):
+    cleaned_description = description.strip()
+
+    if cleaned_description:
+        existing_steps = (
+            step_service.get_by_task_id(
+                task_id
+            )
+        )
+
+        step_service.create(
+            TaskStepCreate(
+                task_id=task_id,
+                description=cleaned_description,
+                sort_order=len(existing_steps),
+            )
+        )
+
+    return RedirectResponse(
+        url=f"/tasks/{task_id}",
+        status_code=303,
+    )
+
+
+@router.post(
+    "/tasks/{task_id}/steps/{step_id}/complete",
+    include_in_schema=False,
+)
+def complete_task_step(
+    task_id: int,
+    step_id: int,
+    step_service: TaskStepService = Depends(
+        get_task_step_service
+    ),
+):
+    step_service.complete(
+        step_id=step_id,
+        completed_by="Kiran",
+    )
+
+    return RedirectResponse(
+        url=f"/tasks/{task_id}",
+        status_code=303,
+    )
+
+
+@router.post(
+    "/tasks/{task_id}/steps/{step_id}/uncomplete",
+    include_in_schema=False,
+)
+def uncomplete_task_step(
+    task_id: int,
+    step_id: int,
+    step_service: TaskStepService = Depends(
+        get_task_step_service
+    ),
+):
+    step_service.uncomplete(
+        step_id=step_id
+    )
+
+    return RedirectResponse(
+        url=f"/tasks/{task_id}",
         status_code=303,
     )

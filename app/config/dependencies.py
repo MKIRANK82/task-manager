@@ -40,6 +40,13 @@ from app.services.work_from_office_service import (
     WorkFromOfficeService,
 )
 
+from app.repositories.task_step_repository import (
+    TaskStepRepository,
+)
+from app.services.task_step_service import (
+    TaskStepService,
+)
+
 def get_task_activity_service(
     database: Session = Depends(
         get_database_session
@@ -159,4 +166,23 @@ def get_task_attachment_service(
 
     return TaskAttachmentService(
         repository
+    )
+
+def get_task_step_service(
+    database: Session = Depends(
+        get_database_session
+    ),
+) -> TaskStepService:
+
+    step_repository = TaskStepRepository(
+        database
+    )
+
+    task_repository = TaskRepository(
+        database
+    )
+
+    return TaskStepService(
+        repository=step_repository,
+        task_repository=task_repository,
     )
